@@ -1,0 +1,63 @@
+{% extends "network/layout.html" %}
+{% block body %}
+    <style>
+        .followers_following_div{
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+
+        }
+        #following_page{
+            color:black;
+        }
+    </style>
+
+    <br>
+    <strong style="display: block; text-align: center; "> 
+        {{profile_user.username}} 
+    </strong>
+
+    <div class="followers_following_div">
+        <strong> Followers: {{nFollowers}}</strong>
+        <a href="{% url 'following' %}" id="following_page"><strong>Following: {{nFollowing}}</strong></a>
+    </div>
+    {% if user.is_authenticated and user != profile_user %}
+        <form method="post">
+            {% csrf_token %}
+            {% if is_following %}
+                <button type="submit">Unfollow</button>
+            {% else %}
+                <button type="submit">Follow</button>
+            {% endif %}
+        </form>
+    {% endif %}
+
+    {% for post in page_obj %} 
+        <p> {{post.user.username}}</p>
+        <p> {{post.content}}</p>
+        <p> {{post.timestamp}}</p>
+        <p> {{post.likes.count}} Likes</p>
+        <hr>
+
+        {% if user.is_authenticated %}
+            {% if user in post.likes.all %}
+                <button class="likeBtn" data-post-id="{{ post.id }}">Unlike</button>
+            {% else %}
+                <button class="likeBtn" data-post-id="{{ post.id }}">Like</button>
+            {% endif %}
+        {% endif %}
+
+
+        {% if user.is_authenticated and user == post.user %}
+            <button class="editBtn" data-post-id="{{ post.id }}">Edit</button>
+        {% endif %}
+    {% endfor %}
+   
+    {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}">Previous</a>
+    {% endif %}
+
+    {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}">Next</a>
+    {% endif %}
+{% endblock %}

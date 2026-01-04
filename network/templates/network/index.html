@@ -1,0 +1,123 @@
+{% extends "network/layout.html" %}
+
+{% block body %}
+<style>
+    form {
+        border: 1px solid lightgray;
+        height: 250px;
+    }
+    textarea {
+        width: 100%;
+        height: 100px;
+    }
+</style>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+    const likeButtons = document.querySelectorAll('.likeBtn');
+    const editButtons = document.querySelectorAll('.editBtn');
+    function savePost(postId, content) {
+        fetch(`/posts/${postId}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ content })
+        });
+    }
+
+    editButtons.forEach(editBtn => {
+        editBtn.addEventListener('click', () => {
+
+            const postId = editBtn.dataset.postId;
+            const postDiv = editBtn.closest('.post');
+            const pContent = postDiv.querySelector('.postContent');
+            const originalText = pContent.innerText;
+
+            const textarea = document.createElement('textarea');
+            textarea.value = originalText;
+
+            const saveBtn = document.createElement('button');
+            saveBtn.innerText = 'Save';
+            pContent.replaceWith(textarea);
+            editBtn.replaceWith(saveBtn);
+
+            saveBtn.addEventListener('click', () => {
+                savePost(postId, textarea.value);
+
+                const newContent = document.createElement('p');
+                newContent.className = 'postContent';
+                newContent.innerText = textarea.value;
+
+                textarea.replaceWith(newContent);
+                saveBtn.replaceWith(editBtn);
+            });
+            
+
+            
+        });
+    });
+    likeButtons.forEach(button => {
+    button.addEventListener('click', () => {
+
+        fetch(`/posts/${button.dataset.postId}/like`, {
+            method: 'PUT'
+        })
+        .then(response => response.json())
+        .then(data => {
+            const postDiv = button.closest('.post');
+            postDiv.querySelector('.likeCount').innerText = data.likes;
+            button.innerText = data.liked ? 'Unlike' : 'Like';
+        });
+
+    });
+});
+});
+</script>
+
+
+<h1>All Posts</h1>
+
+{% if user.is_authenticated %}
+<form method="POST">
+    {% csrf_token %}
+    <br><h3>New Post</h3><br>
+    <textarea name="content" required></textarea><br>
+    <button type="submit">Post</button>
+</form>
+{% endif %}
+
+<div class="all_posts_div">
+{% for post in page_obj %}
+    <div class="post">
+        <a href="{% url 'profile' post.user.username %}">{{ post.user.username }}</a>
+
+        <p class="postContent">{{ post.content }}</p>
+        <p>{{ post.timestamp }}</p>
+        <p><span class="likeCount">{{ post.likes.count }}</span> Likes</p>
+
+        {% if user.is_authenticated %}
+            {% if user in post.likes.all %}
+                <button class="likeBtn" data-post-id="{{ post.id }}">Unlike</button>
+            {% else %}
+                <button class="likeBtn" data-post-id="{{ post.id }}">Like</button>
+            {% endif %}
+        {% endif %}
+
+
+        {% if user.is_authenticated and user == post.user %}
+            <button class="editBtn" data-post-id="{{ post.id }}">Edit</button>
+        {% endif %}
+        <hr>
+    </div>
+{% endfor %}
+</div>
+
+{% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}">Previous</a>
+{% endif %}
+
+{% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}">Next</a>
+{% endif %}
+
+{% endblock %}
